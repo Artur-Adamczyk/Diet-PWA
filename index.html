@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mój plan diety</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f7a55"><meta name="mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f5f8f4;--card:#fff;--tx:#1b2a22;--mut:#6a7a70;--ac:#0f7a55;--acl:#dff1e7;--br:#dbe5de;--wa:#2b7fd4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--card:#1b2620;--tx:#e8f0ea;--mut:#93a499;--ac:#4cc995;--acl:#21392e;--br:#2c3a32;--wa:#6db3f2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a16;--card:#1b2620;--tx:#e8f0ea;--mut:#93a499;--ac:#4cc995;--acl:#21392e;--br:#2c3a32;--wa:#6db3f2;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:20px;margin:6px 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button,.top button{flex:1;min-width:44px;padding:10px 0;border:1px solid var(--br);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600}
+.tabs button.on,.top button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.top{display:flex;gap:8px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:12px;margin-top:10px}
+.card.done{opacity:.6}.card.done b{text-decoration:line-through}
+.row{display:flex;gap:10px;align-items:center}.g{flex:1;display:flex;flex-direction:column}
+small{color:var(--mut)}
+.ck{width:34px;height:34px;border-radius:50%;border:2px solid var(--ac);background:transparent;color:#fff;font-size:18px;flex:none}
+.done .ck{background:var(--ac)}
+.lnk{background:none;border:0;color:var(--mut);font-size:16px;padding:8px}
+ul{margin:8px 0 0;padding:0;list-style:none}li{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--br);font-size:15px}
+li span:last-child{color:var(--mut);white-space:nowrap;margin-left:10px}
+select{width:100%;margin-top:10px;padding:9px;border-radius:10px;border:1px solid var(--br);background:var(--bg);color:var(--tx);font:inherit}
+.bar{height:10px;background:var(--acl);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.mac{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.water{display:flex;align-items:center;gap:10px;margin-top:10px}.water button{width:40px;height:40px;border-radius:10px;border:1px solid var(--br);background:var(--bg);color:var(--tx);font-size:20px}
+.water .bar i{background:var(--wa)}.water .bar{flex:1;margin:0;background:var(--br)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{padding:8px 12px;border-radius:20px;border:1px solid var(--br);background:var(--card);color:var(--tx);font:inherit}.chips button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.it{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--br)}.it.k{opacity:.45;text-decoration:line-through}
+.it input{width:22px;height:22px;accent-color:var(--ac)}.it span{flex:1}
+h3{margin:16px 0 0;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.note{font-size:13px;color:var(--mut);margin-top:14px}ol{padding-left:22px;margin:6px 0}ol li{display:list-item;border:0;padding:4px 0}.chg{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--ac);background:transparent;color:var(--ac);font:inherit;font-weight:600}.pick{margin-top:8px;display:flex;flex-direction:column;gap:6px}.opt{display:flex;flex-direction:column;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--br);background:var(--bg);color:var(--tx);font:inherit}.opt.cur{border-color:var(--ac);background:var(--acl)}.orow{display:flex;gap:6px;align-items:stretch}.orow .opt{flex:1}.star{background:none;border:0;font-size:24px;line-height:1;color:var(--mut);padding:4px 8px}.star.on{color:#e0a800}.top button{font-size:14px}.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg div{background:var(--bg);border-radius:10px;padding:10px}.sg b{display:block;font-size:20px}.dr{display:flex;justify-content:space-between;gap:8px}
+.nav{display:flex;align-items:center;gap:8px}.nav button{width:44px;height:44px;border-radius:10px;border:1px solid var(--br);background:var(--card);color:var(--tx);font-size:22px}input[type=date]{flex:1;min-width:0;padding:9px;border-radius:10px;border:1px solid var(--br);background:var(--card);color:var(--tx);font:inherit}summary{cursor:pointer}details select{flex:1;margin-top:0;min-width:0}details .row{gap:8px}</style></head><body><main>
+<h1>Mój plan diety</h1>
+<div class="top"><button data-a="tab" data-v="plan" id="t1">Plan dnia</button><button data-a="tab" data-v="shop" id="t2">Lista zakupów</button><button data-a="tab" data-v="sum" id="t3">Podsumowanie</button></div>
+<div id="app"></div>
+<p class="note">Postęp zapisuje się w tej przeglądarce. W składnikach pominąłem sól i pieprz; kroki przepisów są skrócone względem PDF.</p>
+</main>
+<script src="plans.js"></script><script src="app.js"></script></body></html>
