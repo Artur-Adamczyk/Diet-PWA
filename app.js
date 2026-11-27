@@ -46,7 +46,7 @@ function sum0(){
  const av=x=>td?Math.round(x/td):0;
  const top=Object.entries(cnt).sort((x,y)=>y[1]-x[1]).slice(0,5);
  return `<div class="card"><b>Zakres dat</b><div class="row" style="margin-top:8px"><input type="date" data-a="sf" value="${S.sf}" aria-label="Od"><input type="date" data-a="st" value="${S.st}" aria-label="Do"></div><div class="chips" style="margin-top:8px"><button data-a="sr" data-n="1">Dziś</button><button data-a="sr" data-n="7">7 dni</button><button data-a="sr" data-n="30">30 dni</button></div><small>Liczone są dni z przypisanym planem, do dziś.</small></div>`+(days?`<div class="card"><div class="sg"><div><small>Zjedzone posiłki</small><b>${em} / ${pm}</b><small>${pm?Math.round(em/pm*100):0}% planu</small></div><div><small>Kalorie zjedzone</small><b>${k} kcal</b><small>z ${pk} zaplanowanych</small></div><div><small>Średnio dziennie</small><b>${av(k)} kcal</b><small>w ${td} dniach z odhaczeniami</small></div><div><small>Woda średnio</small><b>${wd?(wt/wd/1000).toFixed(1):'0'} l</b><small>cel 2,6 l</small></div></div><div class="mac" style="margin-top:10px"><span>B ${b} g (śr. ${av(b)})</span><span>W ${w} g (śr. ${av(w)})</span><span>T ${t} g (śr. ${av(t)})</span></div></div>`+(top.length?`<h3>Najczęściej zjadane</h3>`+top.map(([id,c])=>`<div class="it"><span>${M[id][0]}</span><small>${c}×</small></div>`).join(''):'')+`<h3>Dzień po dniu</h3>`+rows.slice().reverse().map(([d,dk,dm])=>`<div class="card"><div class="dr"><b>${fd(d)}</b><span>${dk} kcal</span></div><small>${dm.length?dm.join(' · '):'nic nie odhaczono'}</small></div>`).join(''):'<p class="note">W tym zakresie nie ma dni z przypisanym planem (liczone są tylko dni do dziś).</p>')}
-function r(){$('#app').innerHTML=S.v=='shop'?shop():S.v=='sum'?sum():plan();$('#t1').classList.toggle('on',S.v!='shop'&&S.v!='sum');$('#t3').classList.toggle('on',S.v=='sum');$('#t2').classList.toggle('on',S.v=='shop');sv()}
+function r(){if(LK){lockUI();return}$('#app').innerHTML=S.v=='shop'?shop():S.v=='sum'?sum():plan();$('#t1').classList.toggle('on',S.v!='shop'&&S.v!='sum');$('#t3').classList.toggle('on',S.v=='sum');$('#t2').classList.toggle('on',S.v=='shop');sv()}
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-a]');if(!t||t.tagName=='SELECT'||t.tagName=='INPUT')return;
  const a=t.dataset.a,i=+t.dataset.i,dt=S.date,n=+t.dataset.n,as=S.cal[dt];
@@ -74,7 +74,7 @@ document.addEventListener('change',e=>{
  if(a=='k')S.k[t.dataset.n]=t.checked;
  r()});
 
-function sum(){return sum0()+`<div class="card"><b>Kopia zapasowa</b><p class="note" style="margin:6px 0 10px">Zapisz dane (kalendarz, odhaczenia, zmiany dań, ulubione) do pliku albo wczytaj je z pliku, np. po zmianie telefonu.</p><button class="chg" data-a="bx">Eksportuj dane do pliku</button><label class="chg" style="display:block;text-align:center;margin-top:10px">Importuj z pliku<input type="file" accept="application/json,.json" data-a="bi" style="display:none"></label></div>`}
+function sum(){return sum0()+pinCard()+`<div class="card"><b>Kopia zapasowa</b><p class="note" style="margin:6px 0 10px">Zapisz dane (kalendarz, odhaczenia, zmiany dań, ulubione) do pliku albo wczytaj je z pliku, np. po zmianie telefonu.</p><button class="chg" data-a="bx">Eksportuj dane do pliku</button><label class="chg" style="display:block;text-align:center;margin-top:10px">Importuj z pliku<input type="file" accept="application/json,.json" data-a="bi" style="display:none"></label></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a="bx"]');if(!t)return;
  const u=URL.createObjectURL(new Blob([JSON.stringify({app:'dieta',v:2,s:S})],{type:'application/json'}));
  const l=document.createElement('a');l.href=u;l.download='dieta-kopia-'+today+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)});
@@ -84,5 +84,34 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.a!='bi'||!t
   if(!confirm('Zastąpić obecne dane danymi z pliku?'))return;
   S=Object.assign(S,j.s);S.date=today;S.v='sum';r();alert('Dane zostały wczytane.')}catch(x){alert('Nieprawidłowy plik kopii zapasowej.')}};
  rd.readAsText(f)});
+// ---- Blokada PIN (ochrona przed zerknięciem, nie prawdziwe szyfrowanie) ----
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hp=async(pin,salt)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:150000},k,256))};
+const getPin=()=>{try{return JSON.parse(localStorage.getItem('dieta_pin'))}catch(e){return null}};
+const getFail=()=>{try{return JSON.parse(localStorage.getItem('dieta_fail'))||{n:0,u:0}}catch(e){return{n:0,u:0}}};
+const setFail=o=>{try{localStorage.setItem('dieta_fail',JSON.stringify(o))}catch(e){}};
+const okPin=async p=>{const o=getPin();if(!o)return true;const a=b64(await hp(p,ub64(o.s))),b=o.h;if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+let LK=!!getPin(),hid=0;
+function lockUI(){let e=$('#lock');if(!e){e=document.createElement('div');e.id='lock';document.body.appendChild(e)}
+ const w=Math.ceil((getFail().u-Date.now())/1000);
+ e.innerHTML=`<div class="lk"><h1>Mój plan diety</h1><p class="note">Aplikacja jest zablokowana.</p><input data-pin id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" aria-label="PIN"><button class="chg" data-p="unlock">Odblokuj</button><p id="lkmsg" class="note">${w>0?'Za dużo prób. Spróbuj za '+w+' s.':''}</p><button class="lnk" data-p="forgot">Nie pamiętam PIN-u</button></div>`;
+ $('#app').innerHTML='';setTimeout(()=>{const p=$('#pin');p&&p.focus()},50)}
+async function tryUnlock(){const f=getFail();if(Date.now()<f.u){lockUI();return}
+ const v=$('#pin').value;
+ if(!(await okPin(v))){const n=f.n+1;setFail({n,u:n>=3?Date.now()+Math.min(300,15*(n-2))*1000:0});lockUI();if(n<3)$('#lkmsg').textContent='Błędny PIN.';return}
+ setFail({n:0,u:0});LK=false;const e=$('#lock');if(e)e.remove();r()}
+function pinCard(){const has=!!getPin(),ok=window.crypto&&crypto.subtle;
+ return `<div class="card"><b>Blokada PIN</b><p class="note" style="margin:6px 0 4px">${!ok?'Blokada PIN wymaga bezpiecznego połączenia (https).':has?'PIN jest włączony. Aplikacja blokuje się po zamknięciu na ponad minutę. To ochrona przed zerknięciem, nie przed osobą techniczną.':'Ustaw PIN (4–8 cyfr), aby chronić dane przed zerknięciem. To ochrona przed przypadkową osobą, nie przed kimś, kto zna się na przeglądarkach. Kopia zapasowa nie jest chroniona PIN-em.'}</p>${!ok?'':has?`<button class="chg" data-p="now">Zablokuj teraz</button><input class="pi" data-pin id="opin" type="password" inputmode="numeric" maxlength="8" placeholder="Obecny PIN" aria-label="Obecny PIN"><button class="chg" data-p="clr">Wyłącz PIN</button>`:`<input class="pi" data-pin id="npin" type="password" inputmode="numeric" maxlength="8" placeholder="Nowy PIN (4–8 cyfr)" aria-label="Nowy PIN"><button class="chg" data-p="set">Ustaw PIN</button>`}<p id="pmsg" class="note"></p></div>`}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.pin!==undefined)e.stopImmediatePropagation()},true);
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')tryUnlock()});
+document.addEventListener('visibilitychange',()=>{if(!getPin())return;if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>60000){LK=true;r()}});
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-p]');if(!t)return;const a=t.dataset.p,msg=m=>{const p=$('#pmsg');if(p)p.textContent=m};
+ if(a=='unlock')return tryUnlock();
+ if(a=='now'){LK=true;r();return}
+ if(a=='forgot'){if(confirm('Usunąć wszystkie dane aplikacji z tego urządzenia razem z PIN-em? Tego nie da się cofnąć (chyba że masz kopię zapasową).')){['dieta2','dieta_pin','dieta_fail'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});location.reload()}return}
+ if(a=='set'){const v=$('#npin').value;if(!/^\d{4,8}$/.test(v)){msg('PIN musi mieć od 4 do 8 cyfr.');return}
+  const s=crypto.getRandomValues(new Uint8Array(16)),h=await hp(v,s);localStorage.setItem('dieta_pin',JSON.stringify({s:b64(s),h:b64(h)}));r();alert('PIN został ustawiony.');return}
+ if(a=='clr'){if(!(await okPin($('#opin').value))){msg('Błędny PIN.');return}localStorage.removeItem('dieta_pin');r()}});
 r();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
